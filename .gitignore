@@ -1,0 +1,10 @@
+node_modules/
+dist/
+.env
+.env.*
+!.env.example
+*.log
+
+# Runtime state files (disk-persisted conversation + pending-action stores)
+data/
+pending.json
