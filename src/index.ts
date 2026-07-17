@@ -11,10 +11,10 @@ const conversations = load<Record<string, Turn[]>>('conversations.json', {});
 
 // Single-user fail-closed gate.
 // ALLOWED_USER_IDS is a comma-separated list of Teams AAD object IDs that are
-// permitted to use nanoclaw. Leave unset only during the single-user demo;
-// set it in production via Cloud Run env var (Secret Manager is not needed —
-// user IDs are not secrets, but restricting access is mandatory because olk
-// authenticates one shared Outlook account).
+// permitted to use nanoclaw. An empty/unset list denies everyone by design —
+// set it via Cloud Run env var before deploying (Secret Manager is not
+// needed — user IDs are not secrets, but restricting access is mandatory
+// because olk authenticates one shared Outlook account).
 const ALLOWED = (process.env.ALLOWED_USER_IDS || '')
   .split(',')
   .map((s) => s.trim())
@@ -29,7 +29,7 @@ app.on('message', async ({ activity, send, log }) => {
     return;
   }
 
-  if (ALLOWED.length > 0 && !ALLOWED.includes(userId)) {
+  if (ALLOWED.length === 0 || !ALLOWED.includes(userId)) {
     await send('No estás autorizado para usar nanoclaw.');
     return;
   }
