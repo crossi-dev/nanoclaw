@@ -1,5 +1,5 @@
 // Tiny disk-backed JSON store. Gives nanoclaw memory that survives restarts.
-// DATA_DIR defaults to ./data locally; on Zeabur point it at the mounted volume.
+// DATA_DIR defaults to ./data locally; on Cloud Run point it at the mounted GCS volume.
 
 import { mkdirSync, readFileSync, writeFileSync, existsSync } from 'node:fs';
 import { join } from 'node:path';

@@ -56,6 +56,13 @@ function str(v: unknown): string {
   return typeof v === 'string' ? v : '';
 }
 
+// Extracted from the send_mail handler below (behavior unchanged) so it can
+// be unit-tested in isolation.
+const EMAIL_RE = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
+export function isValidEmail(email: string): boolean {
+  return EMAIL_RE.test(email);
+}
+
 async function olk(args: string[]): Promise<{ results?: unknown[]; raw?: string }> {
   const { stdout } = await execFileAsync(OLK, [...args, '--json'], { maxBuffer: 10 * 1024 * 1024 });
   try {
@@ -114,8 +121,7 @@ export async function runTool(name: string, input: Record<string, unknown>, _tok
       const to = str(input.to);
       const subject = str(input.subject);
       const body = str(input.body);
-      const emailRe = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
-      if (!emailRe.test(to)) return `Error: dirección de email inválida: "${to}".`;
+      if (!isValidEmail(to)) return `Error: dirección de email inválida: "${to}".`;
       if (!subject) return 'Error: el asunto no puede estar vacío.';
       if (!body) return 'Error: el cuerpo del mail no puede estar vacío.';
       await olk(['mail', 'send', '--to', to, '--subject', subject, '--body', body]);

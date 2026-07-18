@@ -80,7 +80,7 @@ const NEGATIVES = new Set([
   'no', 'cancela', 'cancelar', 'cancel', 'pará', 'para', 'stop',
 ]);
 
-function normalize(s: string): string {
+export function normalize(s: string): string {
   return s
     .trim()
     .toLowerCase()
@@ -88,11 +88,11 @@ function normalize(s: string): string {
     .replace(/[̀-ͯ]/g, ''); // strip diacritics
 }
 
-function isAffirmative(msg: string): boolean {
+export function isAffirmative(msg: string): boolean {
   return AFFIRMATIVES.has(normalize(msg));
 }
 
-function isNegative(msg: string): boolean {
+export function isNegative(msg: string): boolean {
   return NEGATIVES.has(normalize(msg));
 }
 
