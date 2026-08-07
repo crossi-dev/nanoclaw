@@ -211,4 +211,4 @@ OLK_BIN=olk npx tsx scripts/verify-olk.ts
 
 ## License
 
-MIT — see [LICENSE](LICENSE). Copyright (c) 2026 Charles Rossi.
+MIT — see [LICENSE](LICENSE). Copyright (c) 2026 Carlos Rossi.
