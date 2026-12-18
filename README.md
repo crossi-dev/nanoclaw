@@ -24,7 +24,7 @@ src/nanoclaw.ts       ← Claude tool-use loop (up to 6 steps)
     │  decides which tool to call
     ├── read_mail / read_calendar  → executes immediately, result tagged UNTRUSTED EXTERNAL DATA
     └── send_mail / create_event  → captures draft, asks user to confirm in a SEPARATE message
-                                    only executes after explicit "sí/ok/confirmo"
+                                    only executes after explicit "sí/ok/confirmo" ("yes/ok/I confirm")
     │
     ▼
 src/tools.ts          ← shells out to olk CLI for all Outlook operations
@@ -64,16 +64,22 @@ src/store.ts          ← JSON-on-disk persistence (conversations + pending acti
 
 ```text
 User:     @nanoclaw ¿qué mails nuevos tengo?
+          (en: "what new emails do I have?")
 
 nanoclaw: Dame un segundo... 🤔
           Tenés 2 mensajes recientes:
           1. "Contrato Pérez — revisión final" — de estudio.contable@... (hoy 09:14)
           2. "Reprogramación audiencia" — de mesadeentradas@... (ayer 18:02)
 
+          (en: "One second... You have 2 recent messages:
+           1. "Pérez contract — final review" — from estudio.contable@... (today 09:14)
+           2. "Hearing rescheduling" — from mesadeentradas@... (yesterday 18:02)")
+
           ↑ read_mail ran immediately; results were wrapped as
             UNTRUSTED EXTERNAL DATA before reaching the model.
 
 User:     @nanoclaw respondele al contador que confirmo la revisión
+          (en: "reply to the accountant that I confirm the review")
 
 nanoclaw: 📧 *Borrador de mail*
           • **Para:** estudio.contable@...
@@ -84,13 +90,19 @@ nanoclaw: 📧 *Borrador de mail*
 
           Respondé *sí* para confirmar o *no* para cancelar.
 
+          (en: "Email draft. To: estudio.contable@... Subject: RE: Pérez contract —
+           final review. Body: Hi, I confirm the final review of the Pérez
+           contract. I await your reply. Regards. Reply *yes* to confirm or
+           *no* to cancel.")
+
           ↑ send_mail was NOT executed. The agent captured a pending
             action and stopped, waiting for confirmation.
 
-User:     sí
+User:     sí   (en: "yes")
 
 nanoclaw: Mail enviado a estudio.contable@... con asunto
           "RE: Contrato Pérez — revisión final".
+          (en: "Email sent to estudio.contable@... with subject ...")
 
           ↑ Only now does the write run — the affirmative came from the
             user's authenticated Teams message, never from mail content.
