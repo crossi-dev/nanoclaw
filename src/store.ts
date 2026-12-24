@@ -4,16 +4,12 @@
 import { mkdirSync, readFileSync, writeFileSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
 
-const DATA_DIR = process.env.DATA_DIR || join(process.cwd(), 'data');
-
-try {
-  mkdirSync(DATA_DIR, { recursive: true });
-} catch {
-  /* ignore */
+function dataDir(): string {
+  return process.env.DATA_DIR || join(process.cwd(), 'data');
 }
 
 export function load<T>(name: string, fallback: T): T {
-  const p = join(DATA_DIR, name);
+  const p = join(dataDir(), name);
   if (!existsSync(p)) return fallback;
   try {
     return JSON.parse(readFileSync(p, 'utf8')) as T;
@@ -22,10 +18,14 @@ export function load<T>(name: string, fallback: T): T {
   }
 }
 
-export function save(name: string, obj: unknown): void {
+// Returns false when the write failed, so callers that depend on it can stop.
+export function save(name: string, obj: unknown): boolean {
   try {
-    writeFileSync(join(DATA_DIR, name), JSON.stringify(obj, null, 2));
+    mkdirSync(dataDir(), { recursive: true });
+    writeFileSync(join(dataDir(), name), JSON.stringify(obj, null, 2));
+    return true;
   } catch (e) {
     console.error('store save failed:', name, e);
+    return false;
   }
 }

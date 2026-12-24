@@ -1,15 +1,15 @@
 // nanoclaw — the agent brain. A Claude tool-use loop: Claude decides which
-// Graph tool to call (read mail / read calendar / send mail / create event),
-// we execute it with the user's delegated token, feed the result back, and
-// repeat until it produces an answer.
+// tool to call (read mail / read calendar / send mail / create event), we run
+// it through the olk CLI, feed the result back, and repeat until it answers.
 
 import Anthropic from '@anthropic-ai/sdk';
 
-import { TOOLS, runTool } from './tools';
+import { DEFAULT_TZ, TOOLS, prepareWrite, runTool, toLocalTime } from './tools';
 import { load, save } from './store';
 
 const MODEL = process.env.ANTHROPIC_MODEL || 'claude-haiku-4-5-20251001';
 const MAX_STEPS = 6;
+export const DEFAULT_QUESTION = 'Resumime mis mails y mi calendario de hoy.';
 
 const SYSTEM_PROMPT =
   'You are nanoclaw, an assistant inside Microsoft Teams for a law firm. ' +
@@ -30,7 +30,7 @@ function getClient(): Anthropic | null {
 }
 
 // ---------------------------------------------------------------------------
-// Pending-write store — one pending action per userId, persisted to disk.
+// Pending-write store — one pending action per chat and user, persisted to disk.
 // ---------------------------------------------------------------------------
 
 interface PendingAction {
@@ -45,23 +45,25 @@ function loadPending(): PendingMap {
 }
 
 function savePending(map: PendingMap): void {
-  save('pending.json', map);
+  // If a confirmed action can't be cleared from disk, a second "sí" would run it
+  // again. Stop before executing instead.
+  if (!save('pending.json', map)) throw new Error('could not persist pending.json');
 }
 
-function clearPending(userId: string): void {
+function clearPending(sessionKey: string): void {
   const map = loadPending();
-  delete map[userId];
+  delete map[sessionKey];
   savePending(map);
 }
 
-function setPending(userId: string, action: PendingAction): void {
+function setPending(sessionKey: string, action: PendingAction): void {
   const map = loadPending();
-  map[userId] = action;
+  map[sessionKey] = action;
   savePending(map);
 }
 
-function getPending(userId: string): PendingAction | null {
-  return loadPending()[userId] ?? null;
+function getPending(sessionKey: string): PendingAction | null {
+  return loadPending()[sessionKey] ?? null;
 }
 
 // ---------------------------------------------------------------------------
@@ -130,7 +132,7 @@ export async function runNanoclaw(
   question: string,
   token: string,
   history: Anthropic.MessageParam[],
-  userId: string,
+  sessionKey: string,
 ): Promise<string> {
   const anthropic = getClient();
   if (!anthropic) {
@@ -140,31 +142,35 @@ export async function runNanoclaw(
   // --- Confirmation gate ---------------------------------------------------
   // Check BEFORE entering the Claude loop. The confirmation comes from the
   // user's authenticated Teams message (trusted), not from tool output.
-  const pending = getPending(userId);
+  const pending = getPending(sessionKey);
   if (pending) {
     if (isAffirmative(question)) {
-      clearPending(userId);
+      clearPending(sessionKey);
       return await runTool(pending.tool, pending.input, token);
     }
     if (isNegative(question)) {
-      clearPending(userId);
+      clearPending(sessionKey);
       return 'Listo, lo cancelé.';
     }
     // Anything else: discard the stale pending action and process normally.
-    clearPending(userId);
+    clearPending(sessionKey);
   }
   // -------------------------------------------------------------------------
 
   const messages: Anthropic.MessageParam[] = [
     ...history,
-    { role: 'user', content: question.trim() || 'Resumime mis mails y mi calendario de hoy.' },
+    { role: 'user', content: question.trim() || DEFAULT_QUESTION },
   ];
 
   for (let step = 0; step < MAX_STEPS; step++) {
     const res = await anthropic.messages.create({
       model: MODEL,
       max_tokens: 1024,
-      system: [{ type: 'text', text: SYSTEM_PROMPT, cache_control: { type: 'ephemeral' } }],
+      system: [
+        { type: 'text', text: SYSTEM_PROMPT, cache_control: { type: 'ephemeral' } },
+        // Without this the model has to guess the date behind "mañana a las 15".
+        { type: 'text', text: `Current local time: ${toLocalTime(new Date().toISOString())} (${DEFAULT_TZ}).` },
+      ],
       tools: TOOLS,
       messages,
     });
@@ -186,8 +192,11 @@ export async function runNanoclaw(
         b.type === 'tool_use' && (b.name === 'send_mail' || b.name === 'create_event'),
     );
     if (writeBlock) {
-      const input = writeBlock.input as Record<string, unknown>;
-      setPending(userId, { tool: writeBlock.name, input });
+      // Validate and normalize first, so the draft shows exactly what will run.
+      const prepared = prepareWrite(writeBlock.name, writeBlock.input as Record<string, unknown>);
+      if ('error' in prepared) return prepared.error;
+      const { input } = prepared;
+      setPending(sessionKey, { tool: writeBlock.name, input });
       return draftSummary(writeBlock.name, input);
     }
     const toolResults: Anthropic.ToolResultBlockParam[] = [];
