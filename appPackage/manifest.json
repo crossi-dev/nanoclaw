@@ -1,0 +1,46 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/teams/v1.29/MicrosoftTeams.schema.json",
+  "manifestVersion": "1.29",
+  "version": "0.1.0",
+  "id": "a7f3c2e1-9b4d-4a6f-8e2c-1d5b7a9c3e40",
+  "developer": {
+    "name": "Carlos Rossi",
+    "websiteUrl": "https://cv.somosvelora.com",
+    "privacyUrl": "https://cv.somosvelora.com/privacy",
+    "termsOfUseUrl": "https://cv.somosvelora.com/terms"
+  },
+  "name": {
+    "short": "nanoclaw",
+    "full": "nanoclaw — Outlook AI assistant"
+  },
+  "description": {
+    "short": "Natural-language Outlook mail + calendar assistant, in Teams.",
+    "full": "nanoclaw is a Microsoft Teams agent that reads your Outlook inbox and calendar, drafts emails, and creates events from natural-language requests. Every write action (send mail, create event) is shown as a draft and requires explicit confirmation in a separate message before it runs. Brain: Claude (Anthropic) via a tool-use loop."
+  },
+  "icons": {
+    "color": "color.png",
+    "outline": "outline.png"
+  },
+  "accentColor": "#2A2E45",
+  "bots": [
+    {
+      "botId": "${{BOT_ID}}",
+      "scopes": ["personal"],
+      "supportsFiles": false,
+      "isNotificationOnly": false,
+      "commandLists": [
+        {
+          "scopes": ["personal"],
+          "commands": [
+            { "title": "Resumime mis mails", "description": "Summarize recent Outlook inbox" },
+            { "title": "Qué tengo hoy", "description": "Read upcoming calendar events" },
+            { "title": "Escribile a ...", "description": "Draft an email (asks to confirm before sending)" },
+            { "title": "Agendá una reunión", "description": "Create a calendar event (asks to confirm first)" }
+          ]
+        }
+      ]
+    }
+  ],
+  "permissions": ["identity", "messageTeamMembers"],
+  "validDomains": []
+}
