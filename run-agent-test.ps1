@@ -1,5 +1,5 @@
-# Runs the full nanoclaw agent (olk + Claude) inside the cloud via a Cloud Run
-# Job, to verify it reads Outlook (olk) and reasons (Claude) in the cloud.
+# Runs scripts/verify-olk.ts as a Cloud Run Job, to check that olk can read the
+# Outlook mailbox and calendar from the cloud. It does not call Claude.
 # Set GCP_PROJECT before running.
 $ErrorActionPreference = "Stop"
 

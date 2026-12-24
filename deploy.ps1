@@ -4,11 +4,13 @@ $ErrorActionPreference = "Stop"
 
 $project = $env:GCP_PROJECT   # e.g. "my-gcp-project-id"
 $bucket  = $env:GCS_BUCKET    # e.g. "nanoclaw-data-my-project"
-$allowed = $env:ALLOWED_USER_IDS  # comma-separated Teams AAD object IDs
+# Comma-separated Teams AAD object IDs. Sent with semicolons because gcloud splits
+# --update-env-vars on commas; the bot accepts both.
+$allowed = $env:ALLOWED_USER_IDS -replace '[,\s]+', ';'
 
 if (-not $project) { throw "Set GCP_PROJECT env var first." }
 if (-not $bucket)  { throw "Set GCS_BUCKET env var first." }
-if (-not $allowed) { Write-Warning "ALLOWED_USER_IDS is empty — bot will deny all users." }
+if (-not $allowed) { Write-Warning "ALLOWED_USER_IDS is empty - bot will deny all users." }
 
 # Non-secret env vars only. ANTHROPIC_API_KEY, OLK_KEYRING_PASSWORD and
 # CLIENT_SECRET are Secret-Manager-backed (see harden.ps1) — touching them here
